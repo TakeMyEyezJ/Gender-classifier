@@ -1,6 +1,4 @@
 import json
-import logging
-import os
 from pathlib import Path
 
 import tensorflow as tf
@@ -20,13 +18,15 @@ if not MODEL_PATH.is_file() or not CLASSES_PATH.is_file():
 
 model = keras.models.load_model(MODEL_PATH, compile=False)
 class_names = json.loads(CLASSES_PATH.read_text(encoding="utf-8"))
+# Вход CNN имеет форму (число фото, высота, ширина, число каналов).
+# Для изменения размера нужны только высота и ширина.
 _, height, width, _ = model.input_shape
-app = FastAPI(title="Классификация изображений: мужчина или женщина")
+app = FastAPI(title="Классификация изображений")
 
 
 @app.get("/")
 def home():
-    return FileResponse(ROOT / "templates" / "index.html", media_type="text/html")
+    return FileResponse(ROOT / "templates" / "gender_index.html", media_type="text/html")
 
 
 @app.post("/predict")
@@ -34,18 +34,21 @@ async def predict(request: Request):
     photo = await request.body()
     try:
         image = tf.io.decode_image(photo, channels=3, expand_animations=False)
-    except (tf.errors.OpError, ValueError, Exception) as error:
+    except tf.errors.InvalidArgumentError as error:
         raise HTTPException(400, "Выберите читаемый JPG или PNG.") from error
 
-    image = tf.image.resize(image, (height, width), method="bilinear", antialias=True)
+    # Масштабируем до размера, на котором обучалась CNN. Яркости нормализует Rescaling.
+    image = tf.image.resize(image, (height, width), method="bilinear")
+    # Добавляем ось батча, чтобы подать в CNN пакет из одного фото.
     batch = tf.expand_dims(image, axis=0)
     predictions = model.predict(batch, verbose=0)
+    # Каждая строка содержит оценки классов для одного фото. В батче одно фото.
     scores = predictions[0]
+    # Индекс максимальной оценки совпадает с номером класса.
     predicted_class = int(scores.argmax())
     class_name = class_names[predicted_class]
     return {"class": class_name, "label": LABELS.get(class_name, class_name)}
 
 
 if __name__ == "__main__":
-    logging.getLogger("uvicorn.access")
-    uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))
+    uvicorn.run(app, host="127.0.0.1", port=8000)
