@@ -20,6 +20,7 @@ train_ds = keras.utils.image_dataset_from_directory(
     batch_size=batch_size,
     seed=42,
 )
+
 class_names = train_ds.class_names
 if len(class_names) < 2:
     raise SystemExit("В dataset/train нужны как минимум две папки классов.")
@@ -34,19 +35,14 @@ val_ds = keras.utils.image_dataset_from_directory(
     shuffle=False,
 )
 
-# Готовая свёрточная основа. На маленьком датасете она работает намного
-# устойчивее, чем CNN с нуля; обучается только верхний слой.
-base = keras.applications.MobileNetV2(
-    include_top=False,
-    weights="imagenet",
-    input_shape=(*image_size, 3),
-)
-base.trainable = False
-
+# CNN. Измените отмеченные слои для своего задания.
 model = keras.Sequential([
     keras.Input(shape=(*image_size, 3)),
-    layers.Rescaling(1 / 127.5, offset=-1),
-    base,
+    layers.Rescaling(1 / 255),
+    # Блок извлечения признаков
+    layers.Conv2D(16, 3, padding="same", activation="relu"),
+    layers.MaxPooling2D(),
+    layers.Conv2D(32, 3, padding="same", activation="relu"),
     layers.GlobalAveragePooling2D(),
     layers.Dense(len(class_names), activation="softmax"),
 ])
