@@ -5,11 +5,34 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Мужчина или женщина?</title>
     <style>
-        body { margin: 3rem auto; padding: 0 1.25rem; max-width: 34rem; font: 1.05rem/1.5 system-ui, sans-serif; color: #23322a; }
-        label, input, button { display: block; }
-        input, button { margin-top: 0.75rem; font: inherit; }
-        button { padding: 0.5rem 1rem; cursor: pointer; }
-        #result { font-weight: 600; }
+        body {
+          margin: 3rem auto;
+          padding: 0 1.25rem;
+          max-width: 34rem;
+          font: 1.05rem/1.5 system-ui, sans-serif;
+          color: #23322a;
+        }
+        
+        label,
+        input,
+        button {
+          display: block;
+        }
+        
+        input,
+        button {
+          margin-top: 0.75rem;
+          font: inherit;
+        }
+        
+        button {
+          padding: 0.5rem 1rem;
+          cursor: pointer;
+        }
+        
+        #result {
+          font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -20,7 +43,6 @@
         <button type="submit">Распознать</button>
     </form>
     <p id="result" role="status"></p>
-    <p>Демонстрационная модель: бинарная метка не описывает личность человека.</p>
     <script>
         const form = document.querySelector('#classify');
         const photo = document.querySelector('#photo');
